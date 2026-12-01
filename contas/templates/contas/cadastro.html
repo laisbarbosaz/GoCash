@@ -135,9 +135,10 @@
 
   <div class="mb-3">
     <label for="id_username">Usuário</label>
-    <input type="text" name="username" id="id_username" maxlength="150" value="{{ form.username.value|default_if_none:'' }}"
+    <input type="text" name="username" id="id_username" maxlength="150" autocomplete="username" aria-describedby="dica-usuario" value="{{ form.username.value|default_if_none:'' }}"
            class="form-control{% if form.username.errors %} is-invalid{% endif %}" required>
     {% include "partials/erros_campo.html" with campo=form.username %}
+    <p class="dica-campo" id="dica-usuario">É com ele que você vai entrar no site. Use letras, números e os símbolos @ . + - _, sem espaços.</p>
   </div>
 
   <div class="campos-lado-a-lado">
