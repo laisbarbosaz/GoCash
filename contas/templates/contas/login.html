@@ -63,9 +63,10 @@
 
     <div class="form-group mb-3">
         <label for="id_username">Usuário</label>
-        <input type="text" name="username" id="id_username" value="{{ form.username.value|default_if_none:'' }}"
+        <input type="text" name="username" id="id_username" autocomplete="username" aria-describedby="dica-usuario" value="{{ form.username.value|default_if_none:'' }}"
                class="form-control{% if form.username.errors %} is-invalid{% endif %}" required>
         {% include "partials/erros_campo.html" with campo=form.username %}
+        <p class="dica-campo" id="dica-usuario">O usuário que você escolheu no cadastro, não o e-mail. Maiúsculas e minúsculas fazem diferença.</p>
     </div>
 
     <div class="form-group mb-3">
