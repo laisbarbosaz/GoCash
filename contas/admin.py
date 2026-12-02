@@ -172,7 +172,7 @@ admin.site.register(User, UsuarioAdminCustomizado)
 
 
 ORDEM_DO_MENU = {
-    'modulos': ['Modulo', 'ConteudoModulo', 'LeituraConteudo'],
+    'modulos': ['Modulo', 'ConteudoModulo'],
     'atividades': ['Atividade', 'Pergunta', 'ProgressoAtividade', 'Tentativa'],
     'contas': ['User', 'ConfiguracaoSite'],
 }
