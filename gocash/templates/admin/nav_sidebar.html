@@ -3,7 +3,8 @@
 
   {% url 'admin:index' as url_inicio %}
   {% url 'admin:atividades_progressoatividade_acompanhamento' as url_acompanhamento %}
-
+  <details class="menu-painel" open>
+  <summary>Menu do painel</summary>
   <div class="menu-grupo">
     <ul>
       <li><a href="{{ url_inicio }}"{% if request.path == url_inicio %} class="atual" aria-current="page"{% endif %}>Visão geral</a></li>
@@ -37,4 +38,10 @@
       <li><a href="{% url 'pagina_inicial' %}">Ver o site</a></li>
     </ul>
   </div>
+  </details>
 </nav>
+<script>
+  if (window.matchMedia('(max-width: 767px)').matches) {
+    document.querySelector('#nav-sidebar .menu-painel').removeAttribute('open');
+  }
+</script>
