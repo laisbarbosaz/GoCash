@@ -83,6 +83,7 @@ class LoginPersonalizado(View):
             enviar_codigo_por_email(usuario, codigo.codigo)
 
             request.session['usuario_2fa_id'] = usuario.id
+            request.session['erros_codigo'] = 0
 
             if proxima_pagina:
                 request.session['proxima_pagina'] = proxima_pagina
@@ -136,7 +137,17 @@ class VerificarCodigoView(View):
                     return redirect('login')
                 proxima_pagina = request.session.pop('proxima_pagina', None)
                 request.session.pop('usuario_2fa_id', None)
+                request.session.pop('erros_codigo', None)
                 return concluir_login(request, usuario, proxima_pagina)
+
+            erros = request.session.get('erros_codigo', 0) + 1
+            request.session['erros_codigo'] = erros
+            if erros >= 5:
+                CodigoVerificacao.objects.filter(usuario_id=usuario_id, usado=False).update(usado=True)
+                request.session.pop('usuario_2fa_id', None)
+                request.session.pop('erros_codigo', None)
+                messages.error(request, "Muitas tentativas. Faça login novamente.")
+                return redirect('login')
 
             messages.error(request, "Código inválido ou expirado.")
 
