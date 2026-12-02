@@ -80,10 +80,7 @@ def minhas_atividades(usuario):
 
 
 def _nome_publico(usuario):
-    if usuario.first_name:
-        inicial = f" {usuario.last_name.strip()[:1]}." if usuario.last_name.strip() else ''
-        return f"{usuario.first_name.strip()}{inicial}"
-    return usuario.username
+    return usuario.first_name.strip() or usuario.username
 
 
 def ranking(usuario=None, limite=10):

@@ -48,13 +48,13 @@
   <h4>2.2 Dados pessoais tratados</h4>
   <p>Coletamos apenas o necessário para a plataforma funcionar:</p>
   <ul>
-    <li><strong>Cadastro:</strong> nome, sobrenome, nome de usuário e e-mail;</li>
-    <li><strong>Credenciais:</strong> senha, guardada de forma criptografada (nem a equipe da Go Cash consegue ver a senha original);</li>
+    <li><strong>Cadastro:</strong> nome, nome de usuário e e-mail (o e-mail fica guardado criptografado);</li>
+    <li><strong>Credenciais:</strong> senha, guardada como hash, um código que não pode ser revertido (nem a equipe da Go Cash consegue ver a senha original);</li>
     <li><strong>Aceite dos termos:</strong> a data e a hora em que você aceitou os Termos de Uso e esta Política;</li>
     <li><strong>Uso educacional:</strong> atividades abertas e enviadas, respostas marcadas, número de tentativas, Cashs e progresso em cada módulo;</li>
     <li><strong>Preferências:</strong> se você escolheu ou não aparecer no ranking;</li>
     <li><strong>Segurança:</strong> códigos temporários de verificação enviados por e-mail no login, que expiram em poucos minutos;</li>
-    <li><strong>Registros de acesso:</strong> data e hora do último login e registro das ações feitas no painel administrativo (logs de auditoria).</li>
+    <li><strong>Registros de acesso:</strong> data e hora do último login, registro das ações feitas no painel administrativo (logs de auditoria) e registro das tentativas de abrir áreas restritas sem permissão, com o usuário, o endereço acessado, o IP e a data.</li>
   </ul>
   <p>Não coletamos dados sensíveis (como origem racial, religião ou dados de saúde), documentos ou informações financeiras reais, como contas bancárias, cartões ou renda.</p>
 
@@ -64,14 +64,14 @@
     <li><strong>Criar e manter a sua conta</strong>, permitir o login e enviar códigos de verificação e links de redefinição de senha (execução do contrato de uso, LGPD art. 7º, V);</li>
     <li><strong>Registrar o seu progresso e calcular os seus Cashs</strong>, e permitir que a equipe da Go Cash acompanhe o andamento dos alunos (legítimo interesse educacional, LGPD art. 7º, IX);</li>
     <li><strong>Manter registros de acesso e de ações no painel</strong>, para segurança e cumprimento de obrigações legais (LGPD art. 7º, II);</li>
-    <li><strong>Exibir o seu nome no ranking de Cashs da página inicial</strong> (primeiro nome, inicial do sobrenome, nome de usuário e Cashs), somente com o seu consentimento, dado ao ativar essa opção em Meu perfil. A opção começa desligada e pode ser desligada a qualquer momento (LGPD art. 7º, I).</li>
+    <li><strong>Exibir o seu nome no ranking de Cashs da página inicial</strong> (nome, nome de usuário e Cashs), somente com o seu consentimento, dado ao ativar essa opção em Meu perfil. A opção começa desligada e pode ser desligada a qualquer momento (LGPD art. 7º, I).</li>
   </ul>
   <p>Os dados não são usados para publicidade e não são vendidos a ninguém.</p>
 
   <h4>2.4 Quem tem acesso aos dados</h4>
   <ul>
     <li><strong>Você:</strong> vê os seus dados em Meu perfil e o seu desempenho em Minhas atividades, na página inicial.</li>
-    <li><strong>Administradores (equipe da Go Cash):</strong> veem nome, nome de usuário, e-mail, situação nas atividades, tentativas e Cashs dos alunos, para acompanhar o aprendizado, e gerenciam as contas e as configurações da plataforma.</li>
+    <li><strong>Administradores (equipe da Go Cash):</strong> veem o nome e o nome de usuário dos alunos, a situação nas atividades, as tentativas e os Cashs, para acompanhar o aprendizado, e gerenciam as contas e as configurações da plataforma. O e-mail não aparece no painel.</li>
     <li><strong>Visitantes do site:</strong> veem apenas o ranking, e só de quem escolheu participar dele.</li>
   </ul>
 
@@ -96,6 +96,7 @@
     <li>Você pode excluir a sua conta a qualquer momento em <strong>Meu perfil</strong>. A exclusão é imediata e apaga a conta, o progresso, as tentativas, as respostas, os Cashs e a participação no ranking.</li>
     <li>Os códigos de verificação deixam de valer poucos minutos depois de enviados.</li>
     <li>Registros de acesso e de auditoria podem ser mantidos pelo prazo exigido em lei.</li>
+    <li>Os registros de tentativas de acesso negado são apagados junto com a conta.</li>
     <li>Cópias de segurança (backups) são apagadas conforme o ciclo de backups do serviço de hospedagem.</li>
   </ul>
 
@@ -114,10 +115,10 @@
   <p>A Go Cash é destinada a pessoas com 16 anos ou mais. Como usuários de 16 e 17 anos ainda são adolescentes, os dados são tratados no seu melhor interesse (LGPD art. 14): coletamos o mínimo necessário, não usamos os dados para publicidade e só mostramos o nome no ranking com a autorização do próprio usuário.</p>
 
   <h4>2.10 Segurança e incidentes</h4>
-  <p>Usamos medidas como senhas criptografadas, verificação em duas etapas por código no e-mail, controle de acesso por tipo de conta (aluno e administrador) e registro das ações feitas no painel. Em caso de incidente de segurança que possa trazer risco ou dano relevante, os titulares e a Autoridade Nacional de Proteção de Dados (ANPD) serão comunicados (LGPD art. 48).</p>
+  <p>Usamos medidas como senhas guardadas em hash, e-mails guardados criptografados (com uma chave que fica fora do banco de dados), verificação em duas etapas por código no e-mail, controle de acesso por tipo de conta (aluno e administrador), identificador aleatório (UUID) nos links enviados por e-mail, registro das ações feitas no painel e registro das tentativas de acesso a áreas restritas. Em caso de incidente de segurança que possa trazer risco ou dano relevante, os titulares e a Autoridade Nacional de Proteção de Dados (ANPD) serão comunicados (LGPD art. 48).</p>
 
   <h4>2.11 Alterações e versão</h4>
-  <p>Esta Política pode ser atualizada. Mudanças importantes serão avisadas na própria plataforma ou por e-mail. Versão 1.3 — última atualização em 13/11/2026.</p>
+  <p>Esta Política pode ser atualizada. Mudanças importantes serão avisadas na própria plataforma ou por e-mail. Versão 1.4 — última atualização em 22/11/2026.</p>
 
   <h4>2.12 Referências</h4>
   <ul>

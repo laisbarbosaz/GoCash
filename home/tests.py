@@ -151,10 +151,10 @@ class RankingTests(TestCase):
         self.assertTrue(resultado['fora_do_top'])
         self.assertEqual(resultado['minha_linha']['posicao'], 11)
 
-    def test_nome_publico_usa_inicial_do_sobrenome(self):
+    def test_nome_publico_mostra_so_o_nome(self):
         aluno = self.aluno_com('mari', 7)
         User.objects.filter(pk=aluno.pk).update(first_name='Mariana', last_name='Souza')
-        self.assertEqual(ranking()['linhas'][0]['nome'], 'Mariana S.')
+        self.assertEqual(ranking()['linhas'][0]['nome'], 'Mariana')
 
     def test_equipe_e_contas_desativadas_ficam_de_fora(self):
         inativo = self.aluno_com('ana', 9)

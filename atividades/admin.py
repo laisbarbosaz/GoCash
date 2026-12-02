@@ -76,7 +76,7 @@ class AtividadeAdmin(admin.ModelAdmin):
 class TentativaAdmin(admin.ModelAdmin):
     list_display = ('aluno', 'atividade', 'numero', 'acertos', 'total_perguntas', 'aproveitamento_formatado', 'realizada_em')
     list_filter = ('atividade',)
-    search_fields = ('usuario__username', 'usuario__first_name', 'usuario__last_name')
+    search_fields = ('usuario__username', 'usuario__first_name')
     list_display_links = None
 
     def get_queryset(self, request):
@@ -104,7 +104,7 @@ class TentativaAdmin(admin.ModelAdmin):
 class ProgressoAtividadeAdmin(admin.ModelAdmin):
     list_display = ('aluno', 'modulo', 'atividade', 'status', 'iniciada_em', 'concluida_em', 'tentativas', 'cashs')
     list_filter = ('status', 'atividade__modulo')
-    search_fields = ('usuario__username', 'usuario__first_name', 'usuario__last_name', 'usuario__email')
+    search_fields = ('usuario__username', 'usuario__first_name')
     list_display_links = None
 
     def get_queryset(self, request):
@@ -164,7 +164,7 @@ class ProgressoAtividadeAdmin(admin.ModelAdmin):
             Modulo.objects.filter(atividade__isnull=False).select_related('atividade').order_by('nome_modulo')
         )
         alunos = list(
-            User.objects.filter(is_active=True, perfil__tipo_usuario=PerfilUsuario.ALUNO).order_by('first_name', 'last_name', 'username')
+            User.objects.filter(is_active=True, perfil__tipo_usuario=PerfilUsuario.ALUNO).order_by('first_name', 'username')
         )
         alunos_ids = [aluno.id for aluno in alunos]
 

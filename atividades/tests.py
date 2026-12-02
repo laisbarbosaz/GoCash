@@ -207,6 +207,14 @@ class AcompanhamentoPorModuloTests(TestCase):
         definir_perfil(self.administrador, PerfilUsuario.ADMINISTRADOR)
         self.client.force_login(User.objects.get(pk=self.administrador.pk))
 
+    def test_nao_mostra_email_nem_sobrenome(self):
+        User.objects.filter(pk=self.concluiu.pk).update(first_name='Ana', last_name='Souza')
+        resposta = self.client.get(self.url, {'modulo': self.atividade.modulo.slug})
+        self.assertContains(resposta, 'Ana')
+        self.assertNotContains(resposta, 'Souza')
+        self.assertNotContains(resposta, 'ana@teste.com')
+        self.assertNotContains(resposta, 'E-mail')
+
     def test_mostra_os_tres_status_do_modulo(self):
         resposta = self.client.get(self.url, {'modulo': self.atividade.modulo.slug})
         self.assertEqual(resposta.status_code, 200)

@@ -4,6 +4,7 @@ from io import StringIO
 
 from django.apps import apps
 from django.contrib.auth.models import Group, User
+from django.contrib.auth.tokens import default_token_generator
 from django.core import mail
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -11,9 +12,15 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 
 from .limpeza import excluir_contas_desativadas
-from .models import CodigoVerificacao, ConfiguracaoSite, PerfilUsuario
+from cryptography.fernet import Fernet, InvalidToken
+from django.test import override_settings
+
+from .cripto import decifrar, impressao
+from .models import CodigoVerificacao, ConfiguracaoSite, PerfilUsuario, TentativaAcessoNegado
 from .papeis import definir_perfil, tornar_principal
 
 SENHA = 'SenhaForte!123'
@@ -298,7 +305,6 @@ class LogsTests(TestCase):
 def dados_cadastro(**extras):
     dados = {
         'first_name': 'Nova',
-        'last_name': 'Pessoa',
         'username': 'novo',
         'email': 'novo@teste.com',
         'confirmar_email': 'novo@teste.com',
@@ -310,6 +316,34 @@ def dados_cadastro(**extras):
     return dados
 
 
+class PrivacidadeNoPainelTests(TestCase):
+    def setUp(self):
+        self.aluno = criar_usuario('mari')
+        User.objects.filter(pk=self.aluno.pk).update(first_name='Mariana', last_name='Souza', email='mariana.souza@teste.com')
+        self.client.force_login(criar_usuario('adm', PerfilUsuario.ADMINISTRADOR))
+
+    def conferir(self, resposta):
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, 'mari')
+        self.assertContains(resposta, 'Mariana')
+        self.assertNotContains(resposta, 'Souza')
+        self.assertNotContains(resposta, 'mariana.souza@teste.com')
+
+    def test_lista_de_usuarios_mostra_so_usuario_e_nome(self):
+        self.conferir(self.client.get(reverse('admin:auth_user_changelist')))
+
+    def test_ficha_do_usuario_nao_abre_e_o_id_nao_aparece(self):
+        resposta = self.client.get(reverse('admin:auth_user_change', args=[self.aluno.pk]))
+        self.assertEqual(resposta.status_code, 403)
+        lista = self.client.get(reverse('admin:auth_user_changelist'))
+        self.assertNotContains(lista, f'/admin/auth/user/{self.aluno.pk}/')
+
+    def test_busca_nao_procura_por_email_nem_sobrenome(self):
+        for termo in ['Souza', 'mariana.souza@teste.com']:
+            resposta = self.client.get(reverse('admin:auth_user_changelist'), {'q': termo})
+            self.assertNotContains(resposta, 'Mariana')
+
+
 class CadastroTests(TestCase):
     def test_aluno_e_criado_ativo(self):
         resposta = self.client.post(reverse('cadastro'), dados_cadastro())
@@ -319,12 +353,19 @@ class CadastroTests(TestCase):
         self.assertEqual(novo.perfil.tipo_usuario, PerfilUsuario.ALUNO)
         self.assertFalse(novo.is_staff)
 
-    def test_guarda_nome_e_sobrenome(self):
+    def test_guarda_o_nome(self):
         self.client.post(reverse('cadastro'), dados_cadastro())
-        self.assertEqual(User.objects.get(username='novo').get_full_name(), 'Nova Pessoa')
+        self.assertEqual(User.objects.get(username='novo').first_name, 'Nova')
+
+    def test_nao_pede_nem_guarda_sobrenome(self):
+        resposta = self.client.get(reverse('cadastro'))
+        self.assertNotContains(resposta, 'Sobrenome')
+        self.assertNotContains(resposta, 'name="last_name"')
+        self.client.post(reverse('cadastro'), dados_cadastro(last_name='Pessoa'))
+        self.assertEqual(User.objects.get(username='novo').last_name, '')
 
     def test_nome_e_obrigatorio(self):
-        resposta = self.client.post(reverse('cadastro'), dados_cadastro(first_name='', last_name=''))
+        resposta = self.client.post(reverse('cadastro'), dados_cadastro(first_name=''))
         self.assertEqual(resposta.status_code, 200)
         self.assertFalse(User.objects.filter(username='novo').exists())
 
@@ -446,6 +487,7 @@ class EsqueciSenhaTests(TestCase):
         self.assertEqual(mail.outbox[0].subject, 'Redefinição de senha do Go Cash')
 
         link = next(linha for linha in mail.outbox[0].body.splitlines() if '/conta/senha/nova/' in linha)
+        self.assertIn(f"/conta/senha/nova/{recarregar(self.aluno).perfil.uuid}/", link)
         caminho = link.split('testserver', 1)[1]
         resposta = self.client.get(caminho, follow=True)
         self.assertContains(resposta, 'Criar senha nova')
@@ -465,6 +507,120 @@ class EsqueciSenhaTests(TestCase):
     def test_link_falso(self):
         resposta = self.client.get(reverse('senha_nova', args=['xx', 'set-password']))
         self.assertContains(resposta, 'Link inválido')
+
+    def test_link_com_o_id_numerico_nao_funciona(self):
+        uid = urlsafe_base64_encode(force_bytes(self.aluno.pk))
+        token = default_token_generator.make_token(self.aluno)
+        resposta = self.client.get(reverse('senha_nova', args=[uid, token]), follow=True)
+        self.assertContains(resposta, 'Link inválido')
+
+    def test_link_com_uuid_de_outra_pessoa_nao_funciona(self):
+        outro = criar_usuario('outro')
+        token = default_token_generator.make_token(self.aluno)
+        resposta = self.client.get(reverse('senha_nova', args=[outro.perfil.uuid, token]), follow=True)
+        self.assertContains(resposta, 'Link inválido')
+
+
+class EmailCriptografadoTests(TestCase):
+    def test_email_nao_fica_legivel_no_banco(self):
+        aluno = criar_usuario('ana')
+        self.assertEqual(User.objects.filter(pk=aluno.pk).values_list('email', flat=True).get(), '')
+        perfil = PerfilUsuario.objects.get(usuario=aluno)
+        self.assertNotIn('ana@teste.com', perfil.email_cifrado)
+        self.assertNotIn('ana@teste.com', perfil.email_busca)
+        self.assertEqual(perfil.email, 'ana@teste.com')
+
+    def test_cadastro_guarda_o_email_criptografado(self):
+        self.client.post(reverse('cadastro'), dados_cadastro(email='Novo@Teste.com', confirmar_email='Novo@Teste.com'))
+        novo = recarregar(User.objects.get(username='novo'))
+        self.assertEqual(User.objects.filter(pk=novo.pk).values_list('email', flat=True).get(), '')
+        self.assertEqual(novo.perfil.email, 'novo@teste.com')
+
+    def test_codigo_de_login_vai_para_o_email_certo(self):
+        criar_usuario('aluno')
+        self.client.post(reverse('login'), {'username': 'aluno', 'password': SENHA})
+        self.assertEqual(mail.outbox[0].to, ['aluno@teste.com'])
+
+    def test_recuperacao_de_senha_vai_para_o_email_certo(self):
+        criar_usuario('aluno')
+        self.client.post(reverse('senha_esqueci'), {'email': 'Aluno@Teste.com'})
+        self.assertEqual(mail.outbox[0].to, ['aluno@teste.com'])
+
+    def test_mesmo_email_com_maiusculas_tem_a_mesma_impressao(self):
+        self.assertEqual(impressao('Ana@Teste.com '), impressao('ana@teste.com'))
+
+    def test_sem_a_chave_certa_nao_da_para_ler(self):
+        perfil = criar_usuario('ana').perfil
+        with override_settings(EMAIL_CHAVE=Fernet.generate_key().decode()):
+            with self.assertRaises(InvalidToken):
+                decifrar(perfil.email_cifrado)
+
+    def test_troca_de_chave_continua_lendo_os_antigos(self):
+        from django.conf import settings
+        perfil = criar_usuario('ana').perfil
+        nova = Fernet.generate_key().decode()
+        with override_settings(EMAIL_CHAVE=f'{nova},{settings.EMAIL_CHAVE}'):
+            self.assertEqual(decifrar(perfil.email_cifrado), 'ana@teste.com')
+
+
+class IdentificadorPublicoTests(TestCase):
+    def test_cada_usuario_tem_um_uuid_diferente(self):
+        uuids = {criar_usuario(nome).perfil.uuid for nome in ['ana', 'bruno', 'carla']}
+        self.assertEqual(len(uuids), 3)
+        self.assertNotIn(None, uuids)
+
+
+class TentativaAcessoNegadoTests(TestCase):
+    def setUp(self):
+        self.aluno = criar_usuario('curioso')
+
+    def test_aluno_tentando_abrir_o_admin_fica_registrado(self):
+        self.client.force_login(self.aluno)
+        self.client.get('/admin/auth/user/', HTTP_X_FORWARDED_FOR='200.1.2.3, 10.0.0.1')
+        tentativa = TentativaAcessoNegado.objects.get()
+        self.assertEqual(tentativa.usuario, self.aluno)
+        self.assertEqual(tentativa.caminho, '/admin/auth/user/')
+        self.assertEqual(tentativa.ip, '200.1.2.3')
+
+    def test_aluno_tentando_abrir_os_logs_fica_registrado(self):
+        self.client.force_login(self.aluno)
+        resposta = self.client.get(reverse('logs'))
+        self.assertEqual(resposta.status_code, 403)
+        self.assertEqual(TentativaAcessoNegado.objects.get().caminho, reverse('logs'))
+
+    def test_seguir_o_redirecionamento_registra_uma_vez(self):
+        self.client.force_login(self.aluno)
+        self.client.get('/admin/', follow=True)
+        self.assertEqual(TentativaAcessoNegado.objects.count(), 1)
+
+    def test_visitante_e_administrador_nao_geram_registro(self):
+        self.client.get('/admin/')
+        self.client.force_login(criar_usuario('adm', PerfilUsuario.ADMINISTRADOR))
+        self.client.get('/admin/')
+        self.client.get(reverse('logs'))
+        self.assertFalse(TentativaAcessoNegado.objects.exists())
+
+    def test_aluno_nas_paginas_normais_nao_gera_registro(self):
+        self.client.force_login(self.aluno)
+        self.client.get('/')
+        self.client.get(reverse('meu_perfil'))
+        self.assertFalse(TentativaAcessoNegado.objects.exists())
+
+    def test_logs_mostram_as_tentativas_por_usuario(self):
+        self.client.force_login(self.aluno)
+        self.client.get('/admin/')
+        self.client.get(reverse('logs'))
+        self.client.force_login(criar_usuario('adm', PerfilUsuario.ADMINISTRADOR))
+        resposta = self.client.get(reverse('logs'))
+        self.assertEqual(resposta.context['total_tentativas'], 2)
+        self.assertEqual(list(resposta.context['tentativas_por_usuario'].values_list('usuario__username', 'total')), [('curioso', 2)])
+        self.assertContains(resposta, 'Tentativas de acesso ao painel, por usuário')
+
+    def test_tentativas_somem_com_a_conta(self):
+        self.client.force_login(self.aluno)
+        self.client.get('/admin/')
+        self.aluno.delete()
+        self.assertFalse(TentativaAcessoNegado.objects.exists())
 
 
 class MeuPerfilTests(TestCase):
@@ -492,17 +648,19 @@ class MeuPerfilTests(TestCase):
     def test_altera_o_nome(self):
         resposta = self.client.post(self.url, {'acao': 'nome', 'first_name': 'Ana', 'last_name': 'Lima'})
         self.assertRedirects(resposta, self.url)
-        self.assertEqual(recarregar(self.aluno).get_full_name(), 'Ana Lima')
+        aluno = recarregar(self.aluno)
+        self.assertEqual(aluno.first_name, 'Ana')
+        self.assertEqual(aluno.last_name, '')
 
     def test_altera_o_email(self):
         resposta = self.client.post(self.url, {'acao': 'email', 'novo_email': 'novo@teste.com', 'senha': SENHA})
         self.assertRedirects(resposta, self.url)
-        self.assertEqual(recarregar(self.aluno).email, 'novo@teste.com')
+        self.assertEqual(recarregar(self.aluno).perfil.email, 'novo@teste.com')
 
     def test_nao_altera_com_senha_errada(self):
         resposta = self.client.post(self.url, {'acao': 'email', 'novo_email': 'novo@teste.com', 'senha': 'errada'})
         self.assertContains(resposta, 'Senha incorreta')
-        self.assertEqual(recarregar(self.aluno).email, 'aluno@teste.com')
+        self.assertEqual(recarregar(self.aluno).perfil.email, 'aluno@teste.com')
 
     def test_nao_usa_email_de_outra_conta(self):
         criar_usuario('outro')

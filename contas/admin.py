@@ -20,9 +20,10 @@ ACOES_DO_PRINCIPAL = ('definir_como_aluno', 'definir_como_administrador')
 
 
 class UsuarioAdminCustomizado(UserAdmin):
-    list_display = ('username', 'nome_completo', 'email', 'perfil_exibido', 'situacao', 'principal')
+    list_display = ('username', 'primeiro_nome', 'perfil_exibido', 'situacao', 'principal')
     list_filter = ('perfil__tipo_usuario', 'is_active')
-    search_fields = ('username', 'first_name', 'last_name', 'email')
+    search_fields = ('username', 'first_name')
+    fieldsets = ((None, {'fields': ('username', 'first_name', 'is_active', 'date_joined', 'last_login')}),)
     ordering = ('username',)
     list_display_links = None
     actions = ['ativar_contas', 'desativar_contas', *ACOES_DO_PRINCIPAL]
@@ -31,8 +32,8 @@ class UsuarioAdminCustomizado(UserAdmin):
         return super().get_queryset(request).select_related('perfil')
 
     @admin.display(description='Nome', ordering='first_name')
-    def nome_completo(self, obj):
-        return obj.get_full_name() or '-'
+    def primeiro_nome(self, obj):
+        return obj.first_name or '-'
 
     @admin.display(description='Perfil', ordering='perfil__tipo_usuario')
     def perfil_exibido(self, obj):
@@ -58,7 +59,7 @@ class UsuarioAdminCustomizado(UserAdmin):
         return request.user.is_active and request.user.is_superuser
 
     def has_view_permission(self, request, obj=None):
-        return request.user.is_active and request.user.is_superuser
+        return obj is None and request.user.is_active and request.user.is_superuser
 
     def has_add_permission(self, request):
         return False

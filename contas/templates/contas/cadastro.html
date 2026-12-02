@@ -117,20 +117,11 @@
 
   <h1>Criar conta</h1>
 
-  <div class="campos-lado-a-lado">
-    <div class="mb-3">
-      <label for="id_first_name">Nome</label>
-      <input type="text" name="first_name" id="id_first_name" maxlength="150" autocomplete="given-name" value="{{ form.first_name.value|default_if_none:'' }}"
-             class="form-control{% if form.first_name.errors %} is-invalid{% endif %}" required>
-      {% include "partials/erros_campo.html" with campo=form.first_name %}
-    </div>
-
-    <div class="mb-3">
-      <label for="id_last_name">Sobrenome</label>
-      <input type="text" name="last_name" id="id_last_name" maxlength="150" autocomplete="family-name" value="{{ form.last_name.value|default_if_none:'' }}"
-             class="form-control{% if form.last_name.errors %} is-invalid{% endif %}" required>
-      {% include "partials/erros_campo.html" with campo=form.last_name %}
-    </div>
+  <div class="mb-3">
+    <label for="id_first_name">Nome</label>
+    <input type="text" name="first_name" id="id_first_name" maxlength="150" autocomplete="given-name" value="{{ form.first_name.value|default_if_none:'' }}"
+           class="form-control{% if form.first_name.errors %} is-invalid{% endif %}" required>
+    {% include "partials/erros_campo.html" with campo=form.first_name %}
   </div>
 
   <div class="mb-3">
@@ -138,7 +129,7 @@
     <input type="text" name="username" id="id_username" maxlength="150" autocomplete="username" aria-describedby="dica-usuario" value="{{ form.username.value|default_if_none:'' }}"
            class="form-control{% if form.username.errors %} is-invalid{% endif %}" required>
     {% include "partials/erros_campo.html" with campo=form.username %}
-    <p class="dica-campo" id="dica-usuario">É com ele que você vai entrar no site. Use letras, números e os símbolos @ . + - _, sem espaços.</p>
+    <p class="dica-campo" id="dica-usuario">É com ele que você vai entrar no site. Escolha um apelido e não use o seu nome completo, sobrenome ou e-mail, porque ele aparece no ranking se você participar. Use letras, números e os símbolos @ . + - _, sem espaços.</p>
   </div>
 
   <div class="campos-lado-a-lado">

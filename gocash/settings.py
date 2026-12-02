@@ -45,6 +45,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'contas.seguranca.RegistroDeAcessoNegado',
 ]
 
 ROOT_URLCONF = 'gocash.urls'
@@ -130,6 +131,9 @@ EMAIL_USE_TLS = True
 
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD")
+
+EMAIL_CHAVE = os.environ['EMAIL_CHAVE']
+EMAIL_CHAVE_BUSCA = os.environ['EMAIL_CHAVE_BUSCA']
 
 from django.contrib.messages import constants as messages_constants
 

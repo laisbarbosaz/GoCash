@@ -1,13 +1,16 @@
 import random
 from datetime import timedelta
+from uuid import uuid4
 
 from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
 
+from .cripto import decifrar
+
 
 def nome_e_usuario(usuario):
-    nome = usuario.get_full_name()
+    nome = usuario.first_name.strip()
     return f"{nome} ({usuario.username})" if nome else usuario.username
 
 
@@ -20,6 +23,9 @@ class PerfilUsuario(models.Model):
     ]
 
     usuario = models.OneToOneField(User, on_delete=models.CASCADE, related_name='perfil')
+    uuid = models.UUIDField('Identificador público', default=uuid4, unique=True, editable=False)
+    email_cifrado = models.TextField('E-mail criptografado', blank=True, default='', editable=False)
+    email_busca = models.CharField('Impressão do e-mail', max_length=64, blank=True, default='', editable=False)
     tipo_usuario = models.CharField('Perfil', max_length=15, choices=TIPO_USUARIO_CHOICES, default=ALUNO)
     administrador_principal = models.BooleanField('Administrador principal', default=False)
     aparecer_no_ranking = models.BooleanField('Aparecer no ranking', default=False)
@@ -34,7 +40,16 @@ class PerfilUsuario(models.Model):
                 condition=models.Q(administrador_principal=True),
                 name='apenas_um_administrador_principal',
             ),
+            models.UniqueConstraint(
+                fields=['email_busca'],
+                condition=~models.Q(email_busca=''),
+                name='email_unico_por_impressao',
+            ),
         ]
+
+    @property
+    def email(self):
+        return decifrar(self.email_cifrado)
 
     def registrar_aceite(self):
         self.aceitou_termos = True
@@ -96,3 +111,23 @@ class ConfiguracaoSite(models.Model):
     def atual(cls):
         configuracao, _ = cls.objects.get_or_create(pk=1)
         return configuracao
+
+
+class TentativaAcessoNegado(models.Model):
+    usuario = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='tentativas_de_acesso',
+        verbose_name='Usuário',
+    )
+    caminho = models.CharField('Endereço', max_length=255)
+    ip = models.CharField('IP', max_length=45, blank=True)
+    ocorrida_em = models.DateTimeField('Quando', auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Tentativa de acesso negado'
+        verbose_name_plural = 'Tentativas de acesso negado'
+        ordering = ['-ocorrida_em']
+
+    def __str__(self):
+        return f"{self.usuario} - {self.caminho}"

@@ -66,7 +66,6 @@
                     <tr>
                         <th scope="col">Aluno</th>
                         <th scope="col">Usuário</th>
-                        <th scope="col">E-mail</th>
                         <th scope="col">Status</th>
                         <th scope="col">Começou em</th>
                         <th scope="col">Concluiu em</th>
@@ -77,9 +76,8 @@
                 <tbody>
                     {% for linha in linhas %}
                         <tr>
-                            <td>{{ linha.aluno.get_full_name|default:"-" }}</td>
+                            <td>{{ linha.aluno.first_name|default:"-" }}</td>
                             <td>{{ linha.aluno.username }}</td>
-                            <td>{{ linha.aluno.email }}</td>
                             <td>{{ linha.status_exibido }}</td>
                             <td>{{ linha.iniciada_em|date:"d/m/Y H:i"|default:"-" }}</td>
                             <td>{{ linha.concluida_em|date:"d/m/Y H:i"|default:"-" }}</td>
@@ -87,7 +85,7 @@
                             <td>{% if linha.cashs is not None %}{{ linha.cashs }}{% else %}-{% endif %}</td>
                         </tr>
                     {% empty %}
-                        <tr><td colspan="8">Nenhum aluno nessa situação.</td></tr>
+                        <tr><td colspan="7">Nenhum aluno nessa situação.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

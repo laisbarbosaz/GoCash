@@ -1,6 +1,9 @@
+from uuid import UUID
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
+from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.models import User
@@ -31,7 +34,7 @@ def enviar_codigo_por_email(usuario, codigo):
             "Se você não tentou fazer login, ignore este e-mail."
         ),
         from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[usuario.email],
+        recipient_list=[usuario.perfil.email],
         fail_silently=False,
     )
 
@@ -69,7 +72,7 @@ class LoginPersonalizado(View):
             if not ConfiguracaoSite.atual().exigir_mfa:
                 return concluir_login(request, usuario, proxima_pagina)
 
-            if not usuario.email:
+            if not usuario.perfil.email:
                 messages.error(request, "Sua conta não possui e-mail cadastrado para receber o código de verificação.")
                 return render(request, self.template_name, {'form': form})
 
@@ -246,3 +249,11 @@ def sair(request):
     logout(request)
     messages.success(request, "Você saiu da sua conta com sucesso!")
     return redirect("pagina_inicial")
+
+
+class NovaSenhaView(auth_views.PasswordResetConfirmView):
+    def get_user(self, uidb64):
+        try:
+            return User.objects.get(perfil__uuid=UUID(uidb64))
+        except (ValueError, User.DoesNotExist):
+            return None

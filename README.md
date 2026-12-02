@@ -14,7 +14,7 @@ Plataforma web gratuita de educação financeira para jovens a partir de 16 anos
 
 ### Requisitos funcionais (front-end e back-end integrados)
 - **Contas e perfis:** cadastro de aluno, login, perfis Aluno, Administrador e Administrador principal, com permissões diferentes.
-- **Segurança:** verificação em duas etapas por código no e-mail (pode ser ligada ou desligada no painel), recuperação de senha por link e logs de auditoria.
+- **Segurança:** verificação em duas etapas por código no e-mail (pode ser ligada ou desligada no painel), recuperação de senha por link com identificador aleatório (UUID), e-mail guardado criptografado no banco (Fernet), painel sem e-mail e sem id na URL, logs de auditoria e registro das tentativas de acesso ao painel sem permissão.
 - **Módulos de aprendizagem:** cada módulo é dividido em partes, lidas em ordem, com barra de progresso. A atividade só é liberada depois que o aluno lê todas as partes. Quem lê sem conta tem o progresso guardado e levado para a conta ao fazer login. URLs pelo nome (`/modulos/economia-global/`).
 - **Atividades:** um quiz por módulo, 3 tentativas, resultado com as respostas certas e erradas.
 - **Cashs e ranking:** 10 Cashs a cada 10% de acerto, contando só a melhor tentativa; ranking dos 10 alunos com mais Cashs na página inicial, só para quem autorizar no perfil.
@@ -40,7 +40,7 @@ Plataforma web gratuita de educação financeira para jovens a partir de 16 anos
 - Regras aplicadas: leitura de todas as partes antes da atividade, limite de 3 tentativas, Cashs pela melhor tentativa, status da atividade (não iniciada, em andamento, concluída), um único Administrador principal, ranking só com consentimento e exclusão automática de contas desativadas há mais de 6 meses.
 
 ### Testes
-- 157 testes automatizados, com 97% de cobertura do código.
+- 179 testes automatizados.
 - Rodar os testes: `python manage.py test`
 - Ver a cobertura: `pip install coverage`, depois `coverage run manage.py test` e `coverage report`
 
@@ -51,6 +51,8 @@ Plataforma web gratuita de educação financeira para jovens a partir de 16 anos
 4. Crie o banco `gocash_bd` no PostgreSQL.
 5. Copie o `.env.example` para `.env` e preencha os valores:
    - `SECRET_KEY`: gere com `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`
+   - `EMAIL_CHAVE`: chave que criptografa os e-mails no banco; gere com `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`
+   - `EMAIL_CHAVE_BUSCA`: chave usada para procurar e-mails sem descriptografar; gere com `python -c "import secrets; print(secrets.token_urlsafe(32))"`
    - `DEBUG=True`
    - dados do PostgreSQL (`BD_...`), da Brevo (`EMAIL_...`) e a chave da AwesomeAPI (`AWESOMEAPI_TOKEN`)
 6. Rode as migrações: `python manage.py migrate`

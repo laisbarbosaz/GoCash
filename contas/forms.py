@@ -1,12 +1,14 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import PasswordResetForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.utils.safestring import mark_safe
+
+from .cripto import impressao, normalizar
+from .models import PerfilUsuario
 
 
 class CadastroForm(UserCreationForm):
     first_name = forms.CharField(required=True, max_length=150, label="Nome")
-    last_name = forms.CharField(required=True, max_length=150, label="Sobrenome")
     email = forms.EmailField(required=True, label="E-mail")
     confirmar_email = forms.EmailField(required=True, label="Confirmar e-mail")
     aceite_termos = forms.BooleanField(
@@ -21,11 +23,11 @@ class CadastroForm(UserCreationForm):
 
     class Meta:
         model = User
-        fields = ['first_name', 'last_name', 'username', 'email', 'password1', 'password2']
+        fields = ['first_name', 'username', 'email', 'password1', 'password2']
 
     def clean_email(self):
         email = self.cleaned_data['email'].strip()
-        if User.objects.filter(email__iexact=email).exists():
+        if PerfilUsuario.objects.filter(email_busca=impressao(email)).exists():
             raise forms.ValidationError("Já existe uma conta com este e-mail.")
         return email
 
@@ -65,11 +67,10 @@ class SenhaAtualForm(forms.Form):
 
 class AlterarNomeForm(forms.ModelForm):
     first_name = forms.CharField(required=True, max_length=150, label="Nome")
-    last_name = forms.CharField(required=True, max_length=150, label="Sobrenome")
 
     class Meta:
         model = User
-        fields = ['first_name', 'last_name']
+        fields = ['first_name']
 
 
 class RankingForm(forms.Form):
@@ -82,9 +83,9 @@ class AlterarEmailForm(SenhaAtualForm):
 
     def clean_novo_email(self):
         email = self.cleaned_data['novo_email'].strip()
-        if email.lower() == (self.usuario.email or '').lower():
+        if normalizar(email) == self.usuario.perfil.email:
             raise forms.ValidationError("Esse já é o seu e-mail.")
-        if User.objects.filter(email__iexact=email).exclude(pk=self.usuario.pk).exists():
+        if PerfilUsuario.objects.filter(email_busca=impressao(email)).exclude(usuario=self.usuario).exists():
             raise forms.ValidationError("Já existe uma conta com este e-mail.")
         return email
 
@@ -108,3 +109,15 @@ class CodigoVerificacaoForm(forms.Form):
             'autofocus': True,
         })
     )
+
+
+class RecuperarSenhaForm(PasswordResetForm):
+    def get_users(self, email):
+        usuarios = User.objects.filter(perfil__email_busca=impressao(email), is_active=True).select_related('perfil')
+        return (usuario for usuario in usuarios if usuario.has_usable_password())
+
+    def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email, html_email_template_name=None):
+        perfil = context['user'].perfil
+        context['uid'] = str(perfil.uuid)
+        context['email'] = perfil.email
+        super().send_mail(subject_template_name, email_template_name, context, from_email, perfil.email, html_email_template_name)

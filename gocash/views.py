@@ -10,6 +10,8 @@ from django.db.models import Count, Max, Q
 from django.shortcuts import render
 from django.utils import timezone
 
+from contas.models import TentativaAcessoNegado
+
 VERBOS = {ADDITION: 'adicionou', CHANGE: 'alterou', DELETION: 'excluiu'}
 ROTULOS = {ADDITION: 'Adição', CHANGE: 'Alteração', DELETION: 'Exclusão'}
 PERIODOS = {'7': 7, '30': 30, '90': 90}
@@ -53,7 +55,7 @@ def logs_view(request):
 
     por_tipo = dict(recentes.values_list('action_flag').annotate(total=Count('id')))
     por_usuario = (
-        recentes.values('user__username', 'user__first_name', 'user__last_name')
+        recentes.values('user__username', 'user__first_name')
         .annotate(total=Count('id'), ultima=Max('action_time'))
         .order_by('-total')
     )
@@ -64,6 +66,13 @@ def logs_view(request):
 
     ultimas = LogEntry.objects.select_related('user', 'content_type').order_by('-action_time')[:10]
 
+    tentativas = TentativaAcessoNegado.objects.filter(ocorrida_em__gte=inicio)
+    tentativas_por_usuario = (
+        tentativas.values('usuario__username', 'usuario__first_name')
+        .annotate(total=Count('id'), ultima=Max('ocorrida_em'))
+        .order_by('-total')
+    )
+
     return render(request, 'logs.html', {
         **_contexto(request, 'Logs de auditoria'),
         'total': recentes.count(),
@@ -73,6 +82,9 @@ def logs_view(request):
         'por_usuario': por_usuario,
         'por_area': sorted(por_area.items(), key=lambda item: -item[1]),
         'ultimas': [_descrever(registro) for registro in ultimas],
+        'total_tentativas': tentativas.count(),
+        'tentativas_por_usuario': tentativas_por_usuario,
+        'tentativas_recentes': tentativas.select_related('usuario')[:20],
     })
 
 

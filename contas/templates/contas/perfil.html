@@ -142,13 +142,13 @@
 
     <dl class="dados-perfil">
         <dt>Nome</dt>
-        <dd>{{ user.get_full_name|default:"-" }}</dd>
+        <dd>{{ user.first_name|default:"-" }}</dd>
 
         <dt>Usuário</dt>
         <dd>{{ user.username }}</dd>
 
         <dt>E-mail</dt>
-        <dd>{{ user.email|default:"-" }}</dd>
+        <dd>{{ user.perfil.email|default:"-" }}</dd>
 
         <dt>Perfil</dt>
         <dd>{{ nome_perfil }}</dd>
@@ -171,7 +171,7 @@
     {% if not user.is_staff %}
     <section>
         <h2>Ranking</h2>
-        <p class="descricao">O ranking fica na página inicial e qualquer visitante pode ver. Aparecem o seu primeiro nome, a inicial do sobrenome, o seu usuário e os seus Cashs.</p>
+        <p class="descricao">O ranking fica na página inicial e qualquer visitante pode ver. Aparecem o seu nome, o seu usuário e os seus Cashs.</p>
 
         <form method="post">
             {% csrf_token %}
@@ -197,12 +197,6 @@
                     <input type="text" name="first_name" id="id_first_name" maxlength="150" value="{{ form_nome.first_name.value|default_if_none:'' }}"
                            class="form-control{% if form_nome.first_name.errors %} is-invalid{% endif %}" required>
                     {% include "partials/erros_campo.html" with campo=form_nome.first_name %}
-                </div>
-                <div class="mb-3">
-                    <label for="id_last_name">Sobrenome</label>
-                    <input type="text" name="last_name" id="id_last_name" maxlength="150" value="{{ form_nome.last_name.value|default_if_none:'' }}"
-                           class="form-control{% if form_nome.last_name.errors %} is-invalid{% endif %}" required>
-                    {% include "partials/erros_campo.html" with campo=form_nome.last_name %}
                 </div>
             </div>
             <button type="submit" class="btn btn-success">Salvar nome</button>

@@ -34,6 +34,10 @@
             <span class="rotulo">Exclusões</span>
             <span class="valor">{{ exclusoes }}</span>
         </div>
+        <div class="painel-numero">
+            <span class="rotulo">Tentativas de acesso negado</span>
+            <span class="valor">{{ total_tentativas }}</span>
+        </div>
     </div>
 
     <div class="painel-graficos">
@@ -45,7 +49,7 @@
                     <tbody>
                         {% for linha in por_usuario %}
                             <tr>
-                                <td>{% if linha.user__first_name %}{{ linha.user__first_name }} {{ linha.user__last_name }} ({{ linha.user__username }}){% else %}{{ linha.user__username }}{% endif %}</td>
+                                <td>{% if linha.user__first_name %}{{ linha.user__first_name }} ({{ linha.user__username }}){% else %}{{ linha.user__username }}{% endif %}</td>
                                 <td>{{ linha.total }}</td>
                                 <td>{{ linha.ultima|date:"d/m/Y H:i" }}</td>
                             </tr>
@@ -70,6 +74,49 @@
                 </table>
             {% else %}
                 <p class="painel-vazio">Nenhuma ação nos últimos 30 dias.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="painel-graficos">
+        <div class="painel-grafico">
+            <h3>Tentativas de acesso ao painel, por usuário</h3>
+            {% if tentativas_por_usuario %}
+                <table>
+                    <thead><tr><th>Usuário</th><th>Tentativas</th><th>Última</th></tr></thead>
+                    <tbody>
+                        {% for linha in tentativas_por_usuario %}
+                            <tr>
+                                <td>{% if linha.usuario__first_name %}{{ linha.usuario__first_name }} ({{ linha.usuario__username }}){% else %}{{ linha.usuario__username }}{% endif %}</td>
+                                <td>{{ linha.total }}</td>
+                                <td>{{ linha.ultima|date:"d/m/Y H:i" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="painel-vazio">Nenhuma tentativa nos últimos 30 dias.</p>
+            {% endif %}
+        </div>
+
+        <div class="painel-grafico">
+            <h3>Últimas tentativas de acesso negado</h3>
+            {% if tentativas_recentes %}
+                <table>
+                    <thead><tr><th>Quando</th><th>Usuário</th><th>Endereço</th><th>IP</th></tr></thead>
+                    <tbody>
+                        {% for tentativa in tentativas_recentes %}
+                            <tr>
+                                <td>{{ tentativa.ocorrida_em|date:"d/m/Y H:i" }}</td>
+                                <td>{{ tentativa.usuario.username }}</td>
+                                <td>{{ tentativa.caminho }}</td>
+                                <td>{{ tentativa.ip|default:"-" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="painel-vazio">Nenhuma tentativa nos últimos 30 dias.</p>
             {% endif %}
         </div>
     </div>
